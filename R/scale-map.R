@@ -32,6 +32,13 @@ SCALE_MAP_POOL_KEY <- ".pool"
 #' either fall back to the map's board palette, then to the palette supplied
 #' at resolution time (typically the renderer's default colors).
 #'
+#' Colors can also arrive with the data, through `data_colors` (renderers read
+#' them from `attr(data, "blockr_provenance")$colors`). For one level the
+#' order is: the binding's fixed color, then the data's color, then the
+#' binding's pool, then the board palette. Data colors count as taken for the
+#' pool's hash, so pooled levels avoid them. A variable without a binding
+#' still gets its data colors.
+#'
 #' `new_scale_map()` accepts bindings and whole maps in any mix and flattens
 #' them with later-wins-by-variable semantics, so a study overrides a default
 #' catalog by listing replacement bindings after it. Overriding replaces the
@@ -363,36 +370,67 @@ scale_map_hash_pick <- function(level, pool, taken = NULL) {
   pool[[(idx + step) %% n + 1L]]
 }
 
+validate_data_colors <- function(x) {
+  if (is.null(x) || !length(x)) {
+    return(NULL)
+  }
+  x <- x[!is.na(x)]
+  if (is.list(x)) {
+    x <- unlist(x)
+  }
+  nms <- names(x)
+  if (!is.character(x) || is.null(nms) || !all(nzchar(nms))) {
+    stop("`data_colors` must be a named character vector (level = color).",
+         call. = FALSE)
+  }
+  x
+}
+
 #' @param map A `scale_map` (or plain list of the same shape, or `NULL`)
 #' @param levels Character vector of levels actually shown (pass
 #'   `levels(col)` for factors, `unique(as.character(col))` otherwise)
 #' @param palette Fallback pool for the `color` channel when neither the
 #'   binding nor the map carries one (typically the renderer's default
 #'   colors); `shape`/`linetype` have no fallback pool
+#' @param data_colors Optional named character vector (level = color) supplied
+#'   with the data. Used for the `color` channel of levels the binding does not
+#'   fix, ahead of the binding's pool. Applies also when `var` has no binding.
 #' @rdname new_scale_map
 #' @export
-resolve_scales <- function(map, var, levels, palette = NULL) {
+resolve_scales <- function(map, var, levels, palette = NULL,
+                           data_colors = NULL) {
   map <- as_scale_map(map)
+  data_colors <- validate_data_colors(data_colors)
 
-  if (is.null(map) || is.null(var) || !length(levels) ||
-        !var %in% names(map)) {
+  if (is.null(var) || !length(levels)) {
     return(NULL)
   }
 
+  if (is.null(map) || !var %in% names(map)) {
+    if (is.null(data_colors)) {
+      return(NULL)
+    }
+    binding <- list()
+  } else {
+    binding <- map[[var]]
+  }
+
   levels <- unique(as.character(levels))
-  binding <- map[[var]]
   board_palette <- attr(map, "palette", exact = TRUE)
 
-  resolve_channel <- function(channel, fallback_pool = NULL) {
+  resolve_channel <- function(channel, fallback_pool = NULL, data = NULL) {
     spec <- binding[[channel]]
     fixed <- scale_spec_fixed(spec)
     pool <- scale_spec_pool(spec) %||% fallback_pool
+    taken <- c(unname(fixed), unname(data))
 
     vals <- lapply(levels, function(lv) {
       if (!is.null(fixed) && lv %in% names(fixed)) {
         fixed[[lv]]
+      } else if (!is.null(data) && lv %in% names(data)) {
+        data[[lv]]
       } else if (!is.null(pool) && length(pool)) {
-        scale_map_hash_pick(lv, pool, taken = unname(fixed))
+        scale_map_hash_pick(lv, pool, taken = taken)
       } else {
         NULL
       }
@@ -418,7 +456,8 @@ resolve_scales <- function(map, var, levels, palette = NULL) {
     list(
       color = resolve_channel(
         "color",
-        fallback_pool = board_palette %||% palette
+        fallback_pool = board_palette %||% palette,
+        data = data_colors
       ),
       shape = resolve_channel("shape"),
       linetype = resolve_channel("linetype")
@@ -440,9 +479,11 @@ resolve_scales <- function(map, var, levels, palette = NULL) {
 #'   binding's: a factor declares the order the data wants shown.
 #' @rdname new_scale_map
 #' @export
-resolve_scales_col <- function(map, var, column, palette = NULL) {
+resolve_scales_col <- function(map, var, column, palette = NULL,
+                               data_colors = NULL) {
   m <- as_scale_map(map)
-  if (is.null(m) || is.null(var)) {
+  no_data <- is.null(validate_data_colors(data_colors))
+  if (is.null(var) || (is.null(m) && no_data)) {
     return(NULL)
   }
 
@@ -462,8 +503,11 @@ resolve_scales_col <- function(map, var, column, palette = NULL) {
     }
   }
 
-  res <- resolve_scales(m, bind_var, levels = levels, palette = palette)
-  if (!is.null(res)) scale_map_note_levels(bind_var, levels)
+  res <- resolve_scales(m, bind_var, levels = levels, palette = palette,
+                        data_colors = data_colors)
+  if (!is.null(res) && bind_var %in% names(m)) {
+    scale_map_note_levels(bind_var, levels)
+  }
   # A factor's levels are the data's own order and beat the binding's: the
   # binding still colours each level by name.
   if (!is.null(res) && is.factor(column)) res$order <- levels

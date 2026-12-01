@@ -357,3 +357,56 @@ test_that("pinning and unpinning keep the pool", {
                                           level = "01-701-1015"))
   expect_identical(map$USUBJID$color, palette_colors(NULL, "Many"))
 })
+
+test_that("data colors sit between fixed colors and the pool", {
+  pool <- c("#111111", "#222222", "#333333", "#444444")
+  map <- new_scale_map(scale_binding(
+    "AESEV",
+    color = c(SEVERE = "#aa0000", pool)
+  ))
+  dc <- c(SEVERE = "#00ff00", MILD = "#0000ff")
+
+  r <- resolve_scales(map, "AESEV", c("MILD", "SEVERE", "OTHER"),
+                      data_colors = dc)
+  expect_identical(r$color[["SEVERE"]], "#aa0000")
+  expect_identical(r$color[["MILD"]], "#0000ff")
+  expect_true(r$color[["OTHER"]] %in% pool)
+
+  # without a fixed color the data wins over the pool
+  map2 <- new_scale_map(scale_binding("AESEV", color = pool))
+  r2 <- resolve_scales(map2, "AESEV", c("MILD", "SEVERE"), data_colors = dc)
+  expect_identical(unname(r2$color), c("#0000ff", "#00ff00"))
+
+  # pooled levels avoid the data colors
+  pool2 <- c("#0000ff", "#00ff00")
+  map3 <- new_scale_map(scale_binding("AESEV", color = pool2))
+  r3 <- resolve_scales(map3, "AESEV", c("MILD", "SEVERE", "X", "Y", "Z"),
+                       data_colors = dc)
+  # both pool colours are taken, so the hash stands on its own pick
+  expect_identical(r3$color[["X"]], scale_map_hash_pick("X", pool2))
+})
+
+test_that("data colors apply to a variable without a binding", {
+  map <- new_scale_map(scale_binding("OTHER", color = "#111111"))
+  dc <- c(MILD = "#0000ff")
+  pal <- c("#aaaaaa", "#bbbbbb")
+
+  expect_null(resolve_scales(map, "AESEV", c("MILD", "SEVERE")))
+
+  r <- resolve_scales(map, "AESEV", c("MILD", "SEVERE"), palette = pal,
+                      data_colors = dc)
+  expect_identical(r$color[["MILD"]], "#0000ff")
+  expect_true(r$color[["SEVERE"]] %in% pal)
+  expect_identical(r$order, c("MILD", "SEVERE"))
+
+  # a NULL map works too, and resolve_scales_col passes the argument on
+  r2 <- resolve_scales_col(NULL, "AESEV", c("MILD", "SEVERE"),
+                           data_colors = dc)
+  expect_identical(r2$color[["MILD"]], "#0000ff")
+  r3 <- resolve_scales_col(map, "AESEV", c("MILD", "SEVERE"),
+                           data_colors = dc)
+  expect_identical(r3$color[["MILD"]], "#0000ff")
+
+  expect_error(resolve_scales(map, "AESEV", "MILD", data_colors = "#fff"),
+               "named character")
+})
