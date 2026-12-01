@@ -52,7 +52,8 @@ SCALE_MAP_POOL_KEY <- ".pool"
 #' @param color,shape,linetype Channel vectors: named entries = fixed values
 #'   per level (names are always matched as character, also for
 #'   numeric-looking levels such as AE grades `"1"`–`"5"`), unnamed entries =
-#'   pool for stable-hash auto-assignment. Both may be mixed in one vector. `shape` is coerced to integer (R `pch` / symbol codes).
+#'   pool for stable-hash auto-assignment. Both may be mixed in one vector.
+#'   `shape` is coerced to integer (R `pch` / symbol codes).
 #' @param palette Optional board palette: an unnamed character vector of
 #'   colors used as the fallback pool for any binding without a pool of its
 #'   own. Carried with the map (and the board). When merging maps, the last
@@ -338,7 +339,11 @@ scale_spec_pool <- function(spec) {
     return(NULL)
   }
   nms <- names(spec)
-  keep <- if (is.null(nms)) rep(TRUE, length(spec)) else is.na(nms) | !nzchar(nms)
+  keep <- if (is.null(nms)) {
+    rep(TRUE, length(spec))
+  } else {
+    is.na(nms) | !nzchar(nms)
+  }
   if (any(keep)) unname(spec[keep]) else NULL
 }
 
