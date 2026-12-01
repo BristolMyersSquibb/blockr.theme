@@ -19,9 +19,9 @@ is_scale_map(x)
 
 as_scale_map(x)
 
-resolve_scales(map, var, levels, palette = NULL)
+resolve_scales(map, var, levels, palette = NULL, data_colors = NULL)
 
-resolve_scales_col(map, var, column, palette = NULL)
+resolve_scales_col(map, var, column, palette = NULL, data_colors = NULL)
 
 board_scale_map()
 
@@ -52,6 +52,10 @@ bindings)}
 \item{levels}{Character vector of levels actually shown (pass
 \code{levels(col)} for factors, \code{unique(as.character(col))} otherwise)}
 
+\item{data_colors}{Optional named character vector (level = color) supplied
+with the data. Used for the \code{color} channel of levels the binding does not
+fix, ahead of the binding's pool. Applies also when \code{var} has no binding.}
+
 \item{column}{The data column itself (not just its name). Levels are taken
 from it (factor levels, else observed values in appearance order, \code{NA}
 dropped), and when \code{var} is not bound in the map the column's
@@ -79,11 +83,21 @@ channel is one vector: \emph{named} entries fix values per level (stated in
 display order), \emph{unnamed} entries are a pool from which the other levels
 are assigned by a stable hash of the level name (consistent across views,
 sessions and data refreshes). One vector may hold both: pinned patients on
-top of a patient pool, \code{c("01-701-1015" = "#d55e00", pool)}. Levels of a \code{color} channel not covered by
+top of a patient pool, \code{c("01-701-1015" = "#d55e00", pool)}. A hashed
+level never takes a value pinned in the same binding: it moves on to the
+next pool entry, so a new treatment arm cannot share a pinned arm's colour
+while the pool has a free one. Levels of a \code{color} channel not covered by
 either fall back to the map's board palette, then to the palette supplied
 at resolution time (typically the renderer's default colors).
 }
 \details{
+Colors can also arrive with the data, through \code{data_colors} (renderers read
+them from \code{attr(data, "blockr_provenance")$colors}). For one level the
+order is: the binding's fixed color, then the data's color, then the
+binding's pool, then the board palette. Data colors count as taken for the
+pool's hash, so pooled levels avoid them. A variable without a binding
+still gets its data colors.
+
 \code{new_scale_map()} accepts bindings and whole maps in any mix and flattens
 them with later-wins-by-variable semantics, so a study overrides a default
 catalog by listing replacement bindings after it. Overriding replaces the
