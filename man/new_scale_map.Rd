@@ -31,7 +31,7 @@ new_scale_map_option(map = new_scale_map(), category = "Scales", ...)
 \item{...}{For \code{new_scale_map()}: \code{scale_binding()} objects, \code{scale_map}
 objects or plain lists of the same shape (later entries win by variable
 name). For \code{new_scale_map_option()}: forwarded to
-\code{\link[blockr.core:new_board_option]{blockr.core::new_board_option()}}.}
+\code{\link[blockr.core:new_board_options]{blockr.core::new_board_option()}}.}
 
 \item{palette}{Fallback pool for the \code{color} channel when neither the
 binding nor the map carries one (typically the renderer's default

@@ -482,7 +482,8 @@ resolve_scales <- function(map, var, levels, palette = NULL,
 resolve_scales_col <- function(map, var, column, palette = NULL,
                                data_colors = NULL) {
   m <- as_scale_map(map)
-  if (is.null(var) || (is.null(m) && is.null(validate_data_colors(data_colors)))) {
+  no_data <- is.null(validate_data_colors(data_colors))
+  if (is.null(var) || (is.null(m) && no_data)) {
     return(NULL)
   }
 
