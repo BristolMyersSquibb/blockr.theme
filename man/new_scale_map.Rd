@@ -42,7 +42,8 @@ colors); \code{shape}/\code{linetype} have no fallback pool}
 \item{color, shape, linetype}{Channel vectors: named entries = fixed values
 per level (names are always matched as character, also for
 numeric-looking levels such as AE grades \code{"1"}–\code{"5"}), unnamed entries =
-pool for stable-hash auto-assignment. Both may be mixed in one vector. \code{shape} is coerced to integer (R \code{pch} / symbol codes).}
+pool for stable-hash auto-assignment. Both may be mixed in one vector.
+\code{shape} is coerced to integer (R \code{pch} / symbol codes).}
 
 \item{x}{Object to coerce / test}
 

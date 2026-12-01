@@ -4,9 +4,9 @@
 # colour pool (patient ids) shows the pool and its pinned levels; pinning a
 # level keeps the pool, and the level field offers the levels the board's
 # charts have shown. A variable added here starts on the "Many" pool; removing
-# the pool keeps the pins. Shapes and linetypes are shown read-only. Edits write the option value through
-# set_board_option_value(), so they serialize with the board and consumers
-# re-render reactively.
+# the pool keeps the pins. Shapes and linetypes are shown read-only. Edits
+# write the option value through set_board_option_value(), so they serialize
+# with the board and consumers re-render reactively.
 #
 # Mechanics: the option UI slot is a container div; the server re-renders its
 # content via removeUI()/insertUI() whenever the map *structure* changes
@@ -179,7 +179,8 @@ scale_map_editor_server <- function(board, ..., session) {
     lev_id <- sprintf("sm_nl_%d_%d", gen, bi)
     col_id <- sprintf("sm_nc_%d_%d", gen, bi)
     list_id <- sprintf("sm_dl_%d_%d", gen, bi)
-    st$datalists[[ns(list_id)]] <<- var
+    # `st` is an environment, so this writes to the shared state.
+    st$datalists[[ns(list_id)]] <- var
     add_payload <- sprintf(
       paste0(
         "{action:'addlev', var:%s, ",
@@ -212,7 +213,10 @@ scale_map_editor_server <- function(board, ..., session) {
       shown <- utils::head(pool, 24L)
       htmltools::div(
         class = "bsm-pool",
-        title = "Unpinned levels are assigned from this pool by a hash of the level",
+        title = paste(
+          "Unpinned levels are assigned from this pool",
+          "by a hash of the level"
+        ),
         lapply(shown, function(c) {
           htmltools::span(style = sprintf("background:%s", c), title = c)
         }),
